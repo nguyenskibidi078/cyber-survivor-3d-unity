@@ -33,37 +33,34 @@ jobs:
         run: dotnet build .github/ci-compile-check/CompileCheck.csproj -c Release
 
   build-webgl:
-    name: Build Unity WebGL (GameCI) & Deploy Pages
+    name: Build Unity WebGL (Cloud - No Unity Hub) & Deploy Pages
     needs: verify-csharp
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Check Unity license secrets
+      - name: Check Unity credentials secrets
         id: check_license
         env:
-          HAS_UNITY_LICENSE: ${{ secrets.UNITY_LICENSE != '' || secrets.UNITY_SERIAL != '' }}
+          HAS_CREDS: ${{ (secrets.UNITY_EMAIL != '' || secrets.UNITY_USERNAME != '') && secrets.UNITY_PASSWORD != '' }}
         run: |
-          if [ "$HAS_UNITY_LICENSE" = "true" ]; then
+          if [ "$HAS_CREDS" = "true" ]; then
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           else
             echo "enabled=false" >> "$GITHUB_OUTPUT"
             {
-              echo "## Chưa cấu hình Unity License Secrets"
+              echo "## Chưa cấu hình Unity Secrets (Chỉ cần 2 mục — không cần máy tính hay Unity Hub!)"
               echo ""
-              echo "Code C# đã được kiểm tra biên dịch **thành công**! Để GitHub Actions tự động build bản **Unity WebGL** và xuất lên **GitHub Pages**, bạn chỉ cần thêm 3 Secrets miễn phí một lần duy nhất:"
+              echo "Code C# đã biên dịch **thành công**! GitHub Actions giờ dùng **Buildalon** để tự kích hoạt Unity Personal miễn phí trực tiếp trên đám mây (không cần cài Unity Hub, không cần file \`Unity_lic.ulf\`)."
               echo ""
-              echo "1. Mở **Unity Hub** trên máy tính -> đăng nhập tài khoản Unity Personal (miễn phí) -> **Preferences > Licenses > Add > Get a free personal license**."
-              echo "2. Copy nội dung file \`Unity_lic.ulf\`:"
-              echo "   - Windows: \`C:\\ProgramData\\Unity\\Unity_lic.ulf\`"
-              echo "   - macOS: \`/Library/Application Support/Unity/Unity_lic.ulf\`"
-              echo "   - Linux: \`~/.local/share/unity3d/Unity/Unity_lic.ulf\`"
-              echo "3. Vào **Settings > Secrets and variables > Actions > New repository secret** và thêm:"
-              echo "   - \`UNITY_LICENSE\`: Toàn bộ nội dung file \`Unity_lic.ulf\`"
-              echo "   - \`UNITY_EMAIL\`: Email đăng nhập Unity ID"
-              echo "   - \`UNITY_PASSWORD\`: Mật khẩu Unity ID"
-              echo "4. Sau đó vào tab **Actions** -> chọn workflow này -> bấm **Run workflow**."
+              echo "Bạn chỉ cần thêm đúng **2 Secrets** ngay trên điện thoại:"
+              echo ""
+              echo "1. Vào **Settings > Secrets and variables > Actions > New repository secret**."
+              echo "2. Thêm 2 mục:"
+              echo "   - \`UNITY_EMAIL\`: Email tài khoản Unity ID của bạn"
+              echo "   - \`UNITY_PASSWORD\`: Mật khẩu tài khoản Unity ID *(nếu trước đó đăng nhập bằng Google, bấm Forgot your password? trên id.unity.com để tạo mật khẩu riêng gồm chữ và số)*"
+              echo "3. Vào tab **Actions** -> chọn workflow này -> bấm **Run workflow**."
             } >> "$GITHUB_STEP_SUMMARY"
           fi
 
@@ -83,19 +80,41 @@ jobs:
           restore-keys: |
             Library-WebGL-
 
-      - name: Build WebGL with GameCI
+      - name: Setup Unity 6 LTS (WebGL) via Buildalon
         if: steps.check_license.outputs.enabled == 'true'
-        uses: game-ci/unity-builder@v4
+        uses: buildalon/unity-setup@v3
+        with:
+          unity-version: '6000.0.x'
+          build-targets: 'WebGL'
+          cache-installation: true
+
+      - name: Activate Unity Personal License (Cloud Headless)
+        if: steps.check_license.outputs.enabled == 'true'
+        uses: buildalon/activate-unity-license@v3
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
         with:
-          unityVersion: 6000.0.85f1
-          targetPlatform: WebGL
-          buildsPath: build
-          buildName: WebGL
+          license: 'personal'
+          username: ${{ secrets.UNITY_EMAIL || secrets.UNITY_USERNAME }}
+          password: ${{ secrets.UNITY_PASSWORD }}
+
+      - name: Build WebGL Player
+        if: steps.check_license.outputs.enabled == 'true'
+        uses: buildalon/unity-action@v4
+        with:
+          build-target: 'WebGL'
+          log-name: 'WebGL-Build'
+          args: '-quit -batchmode -nographics -executeMethod CyberSurvivor.EditorTools.CloudBuilder.BuildWebGL'
+
+      - name: Upload Unity build logs on failure
+        if: steps.check_license.outputs.enabled == 'true' && failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Unity-WebGL-Logs
+          path: |
+            Builds/Logs/**/*.log
+            **/*.log
+          if-no-files-found: ignore
 
       - name: Prepare WebGL output folder
         if: steps.check_license.outputs.enabled == 'true'

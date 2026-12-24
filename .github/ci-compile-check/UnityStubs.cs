@@ -90,6 +90,19 @@ namespace UnityEngine
         public Vector2(float x, float y) { this.x = x; this.y = y; }
         public static Vector2 zero => new Vector2(0f, 0f);
         public static Vector2 one => new Vector2(1f, 1f);
+        public float sqrMagnitude => x * x + y * y;
+        public float magnitude => (float)Math.Sqrt(sqrMagnitude);
+        public Vector2 normalized
+        {
+            get
+            {
+                float m = magnitude;
+                return m > 1e-5f ? new Vector2(x / m, y / m) : zero;
+            }
+        }
+        public void Normalize() { this = normalized; }
+        public static Vector2 operator *(Vector2 a, float d) => new Vector2(a.x * d, a.y * d);
+        public static Vector2 operator /(Vector2 a, float d) => new Vector2(a.x / d, a.y / d);
         public static implicit operator Vector2(Vector3 v) => new Vector2(v.x, v.y);
     }
 
@@ -158,6 +171,11 @@ namespace UnityEngine
         public bool Raycast(Ray ray, out float enter) { enter = 0f; return false; }
     }
 
+    public struct Touch
+    {
+        public int fingerId { get; set; }
+    }
+
     public static class Mathf
     {
         public const float PI = 3.14159265f;
@@ -199,6 +217,8 @@ namespace UnityEngine
     public static class Input
     {
         public static Vector3 mousePosition => Vector3.zero;
+        public static int touchCount => 0;
+        public static Touch GetTouch(int index) => default;
         public static bool GetKey(KeyCode key) => false;
         public static bool GetKeyDown(KeyCode key) => false;
         public static bool GetMouseButton(int button) => false;
@@ -301,9 +321,19 @@ namespace UnityEngine
     {
         public Vector2 anchorMin { get; set; }
         public Vector2 anchorMax { get; set; }
+        public Vector2 anchoredPosition { get; set; }
         public Vector2 offsetMin { get; set; }
         public Vector2 offsetMax { get; set; }
         public Vector2 sizeDelta { get; set; }
+    }
+
+    public static class RectTransformUtility
+    {
+        public static bool ScreenPointToLocalPointInRectangle(RectTransform rect, Vector2 screenPoint, Camera cam, out Vector2 localPoint)
+        {
+            localPoint = Vector2.zero;
+            return true;
+        }
     }
 
     public class Canvas : Behaviour
@@ -382,10 +412,32 @@ namespace UnityEngine
 
     namespace EventSystems
     {
+        public class PointerEventData
+        {
+            public Vector2 position { get; set; }
+            public Camera pressEventCamera { get; set; }
+        }
+
+        public interface IPointerDownHandler
+        {
+            void OnPointerDown(PointerEventData eventData);
+        }
+
+        public interface IDragHandler
+        {
+            void OnDrag(PointerEventData eventData);
+        }
+
+        public interface IPointerUpHandler
+        {
+            void OnPointerUp(PointerEventData eventData);
+        }
+
         public class EventSystem : Behaviour
         {
             public static EventSystem current => null;
             public bool IsPointerOverGameObject() => false;
+            public bool IsPointerOverGameObject(int pointerId) => false;
         }
 
         public class StandaloneInputModule : Behaviour { }

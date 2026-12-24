@@ -121,13 +121,13 @@ namespace CyberSurvivor
 
             Text guide = CreateText(
                 box,
-                "WASD / Mũi tên: Di chuyển   •   Space / Shift: Lướt né đòn\n" +
-                "Tự động ngắm bắn (Nhấn Q để chuyển) hoặc giữ Chuột Trái\n" +
+                "PC: WASD / Mũi tên di chuyển  •  Space / Shift: Lướt  •  Chuột trái: Ngắm bắn\n" +
+                "Điện thoại: Joystick ảo (góc trái) & nút LƯỚT (góc phải) + Tự ngắm bắn\n" +
                 "Thu thập tinh thể XP để nâng cấp vũ khí & sống sót trước Boss!",
-                16,
+                15,
                 new Color(0.78f, 0.86f, 0.96f),
                 TextAnchor.MiddleCenter);
-            SetAnchored(guide.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(32f, -45f), new Vector2(-32f, 55f));
+            SetAnchored(guide.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(28f, -45f), new Vector2(-28f, 55f));
 
             _titleBestText = CreateText(box, "Kỷ lục: 0", 18, new Color(1f, 0.85f, 0.25f), TextAnchor.MiddleCenter, FontStyle.Bold);
             SetAnchored(_titleBestText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(20f, 108f), new Vector2(-20f, 140f));
@@ -153,7 +153,7 @@ namespace CyberSurvivor
             SetAnchored(_levelText.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
             // Top Center Stats
-            RectTransform statsBg = CreatePanel(rt, "StatsBg", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(-260f, -84f), new Vector2(260f, -44f), new Color(0.05f, 0.08f, 0.15f, 0.82f));
+            RectTransform statsBg = CreatePanel(rt, "StatsBg", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(-230f, -84f), new Vector2(230f, -44f), new Color(0.05f, 0.08f, 0.15f, 0.82f));
             _statsText = CreateText(statsBg, "00:00  |  ĐỢT 1  |  HẠ: 0  |  ĐIỂM: 0", 17, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
             SetAnchored(_statsText.rectTransform, Vector2.zero, Vector2.one, new Vector2(8f, 0f), new Vector2(-8f, 0f));
 
@@ -180,17 +180,37 @@ namespace CyberSurvivor
             _bossBarRoot = bossBg.gameObject;
             _bossBarRoot.SetActive(false);
 
-            // Bottom Left HP & Dash Bars
-            RectTransform hpBg = CreatePanel(rt, "HpBarBg", new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(24f, 44f), new Vector2(304f, 76f), new Color(0.08f, 0.1f, 0.16f, 0.9f));
+            // Top Left HP & Dash Bars (kept clear of bottom mobile touch controls)
+            RectTransform hpBg = CreatePanel(rt, "HpBarBg", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(20f, -78f), new Vector2(260f, -46f), new Color(0.08f, 0.1f, 0.16f, 0.9f));
             AddOutline(hpBg.gameObject, new Color(1f, 0.3f, 0.35f, 0.65f), 1.5f);
             _hpFill = CreateFillImage(hpBg, new Color(0.95f, 0.25f, 0.32f));
             _hpText = CreateText(hpBg, "HP 100 / 100", 15, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
             SetAnchored(_hpText.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
-            RectTransform dashBg = CreatePanel(rt, "DashBarBg", new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(24f, 20f), new Vector2(220f, 36f), new Color(0.08f, 0.1f, 0.16f, 0.9f));
+            RectTransform dashBg = CreatePanel(rt, "DashBarBg", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(20f, -100f), new Vector2(200f, -82f), new Color(0.08f, 0.1f, 0.16f, 0.9f));
             _dashFill = CreateFillImage(dashBg, new Color(0.2f, 0.88f, 1f));
             Text dashLabel = CreateText(dashBg, "LƯỚT [SPACE]", 11, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
             SetAnchored(dashLabel.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
+            // Bottom Left Mobile Virtual Joystick
+            RectTransform joyBg = CreatePanel(rt, "VirtualJoystick", new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(34f, 34f), new Vector2(190f, 190f), new Color(0.06f, 0.14f, 0.24f, 0.48f));
+            AddOutline(joyBg.gameObject, new Color(0.18f, 0.92f, 1f, 0.72f), 2f);
+
+            RectTransform joyHandle = CreatePanel(joyBg, "JoystickHandle", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-32f, -32f), new Vector2(32f, 32f), new Color(0.2f, 0.9f, 1f, 0.78f));
+            AddOutline(joyHandle.gameObject, Color.white, 1.5f);
+
+            VirtualJoystick joystick = joyBg.gameObject.AddComponent<VirtualJoystick>();
+            joystick.MaxRadius = 58f;
+            joystick.Configure(joyBg, joyHandle);
+
+            // Bottom Right Mobile Touch Dash Button
+            Button touchDashBtn = CreateButton(rt, "LƯỚT", new Color(0.08f, 0.55f, 0.78f, 0.72f), Color.white, 22, () =>
+            {
+                if (PlayerController.Instance != null) PlayerController.Instance.RequestDash();
+            });
+            RectTransform touchDashRt = touchDashBtn.GetComponent<RectTransform>();
+            SetAnchored(touchDashRt, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-174f, 46f), new Vector2(-36f, 136f));
+            AddOutline(touchDashBtn.gameObject, new Color(0.2f, 0.95f, 1f, 0.95f), 2.5f);
 
             // Center Announcement Banner
             _bannerText = CreateText(rt, "", 24, new Color(1f, 0.88f, 0.35f), TextAnchor.MiddleCenter, FontStyle.Bold);

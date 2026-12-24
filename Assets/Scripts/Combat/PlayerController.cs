@@ -53,6 +53,12 @@ namespace CyberSurvivor
         private float _afterimageTimer;
         private Vector3 _dashDir = Vector3.forward;
         private Vector3 _aimDir = Vector3.forward;
+        private bool _dashRequested;
+
+        public void RequestDash()
+        {
+            _dashRequested = true;
+        }
 
         private void Awake()
         {
@@ -146,6 +152,7 @@ namespace CyberSurvivor
             _hitFlashTimer = 0f;
             _dashTimer = 0f;
             _dashCooldownTimer = 0f;
+            _dashRequested = false;
             _aimDir = Vector3.forward;
 
             if (_torsoRenderer != null && _torsoMat != null)
@@ -292,14 +299,23 @@ namespace CyberSurvivor
             if (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow)) moveZ += 1f;
             if (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow)) moveZ -= 1f;
 
+            if (VirtualJoystick.Instance != null)
+            {
+                Vector2 joy = VirtualJoystick.Instance.InputVector;
+                moveX += joy.x;
+                moveZ += joy.y;
+            }
+
             Vector3 inputDir = new Vector3(moveX, 0f, moveZ);
             if (inputDir.sqrMagnitude > 1f)
             {
                 inputDir.Normalize();
             }
 
-            if ((Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.LeftShift)) &&
-                _dashCooldownTimer <= 0f && _dashTimer <= 0f)
+            bool dashPressed = Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.LeftShift) || _dashRequested;
+            _dashRequested = false;
+
+            if (dashPressed && _dashCooldownTimer <= 0f && _dashTimer <= 0f)
             {
                 _dashTimer = DashDuration;
                 _dashCooldownTimer = DashCooldownDuration;
@@ -341,10 +357,39 @@ namespace CyberSurvivor
             }
         }
 
+        private bool IsPointerOrTouchOverUi()
+        {
+            if (VirtualJoystick.Instance != null && VirtualJoystick.Instance.IsDragging)
+            {
+                return true;
+            }
+
+            if (EventSystem.current == null)
+            {
+                return false;
+            }
+
+            if (EventSystem.current.IsPointerOverGameObject())
+            {
+                return true;
+            }
+
+            for (int i = 0; i < Input.touchCount; i++)
+            {
+                if (EventSystem.current.IsPointerOverGameObject(Input.GetTouch(i).fingerId))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         private void HandleAimAndFire(float dt)
         {
-            bool pointerOverUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
-            bool manualHold = Input.GetMouseButton(0) && !pointerOverUi;
+            bool pointerOverUi = IsPointerOrTouchOverUi();
+            bool hasTouches = Input.touchCount > 0;
+            bool manualHold = hasTouches ? false : (Input.GetMouseButton(0) && !pointerOverUi);
             bool shouldFire = false;
 
             if (manualHold || !AutoAim)

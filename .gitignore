@@ -20,6 +20,7 @@
 ExportedObj/
 .consulo/
 *.csproj
+!.github/ci-compile-check/CompileCheck.csproj
 *.unityproj
 *.sln
 *.suo

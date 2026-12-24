@@ -1,0 +1,132 @@
+name: Cyber Survivor 3D - Check, Build WebGL & Deploy
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages-webgl"
+  cancel-in-progress: false
+
+jobs:
+  verify-csharp:
+    name: Verify C# Scripts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Compile-check Unity runtime scripts
+        run: dotnet build .github/ci-compile-check/CompileCheck.csproj -c Release
+
+  build-webgl:
+    name: Build Unity WebGL (GameCI) & Deploy Pages
+    needs: verify-csharp
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check Unity license secrets
+        id: check_license
+        env:
+          HAS_UNITY_LICENSE: ${{ secrets.UNITY_LICENSE != '' || secrets.UNITY_SERIAL != '' }}
+        run: |
+          if [ "$HAS_UNITY_LICENSE" = "true" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "## Chưa cấu hình Unity License Secrets"
+              echo ""
+              echo "Code C# đã được kiểm tra biên dịch **thành công**! Để GitHub Actions tự động build bản **Unity WebGL** và xuất lên **GitHub Pages**, bạn chỉ cần thêm 3 Secrets miễn phí một lần duy nhất:"
+              echo ""
+              echo "1. Mở **Unity Hub** trên máy tính -> đăng nhập tài khoản Unity Personal (miễn phí) -> **Preferences > Licenses > Add > Get a free personal license**."
+              echo "2. Copy nội dung file \`Unity_lic.ulf\`:"
+              echo "   - Windows: \`C:\\ProgramData\\Unity\\Unity_lic.ulf\`"
+              echo "   - macOS: \`/Library/Application Support/Unity/Unity_lic.ulf\`"
+              echo "   - Linux: \`~/.local/share/unity3d/Unity/Unity_lic.ulf\`"
+              echo "3. Vào **Settings > Secrets and variables > Actions > New repository secret** và thêm:"
+              echo "   - \`UNITY_LICENSE\`: Toàn bộ nội dung file \`Unity_lic.ulf\`"
+              echo "   - \`UNITY_EMAIL\`: Email đăng nhập Unity ID"
+              echo "   - \`UNITY_PASSWORD\`: Mật khẩu Unity ID"
+              echo "4. Sau đó vào tab **Actions** -> chọn workflow này -> bấm **Run workflow**."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Checkout repository
+        if: steps.check_license.outputs.enabled == 'true'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          lfs: true
+
+      - name: Cache Unity Library
+        if: steps.check_license.outputs.enabled == 'true'
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-WebGL-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-WebGL-
+
+      - name: Build WebGL with GameCI
+        if: steps.check_license.outputs.enabled == 'true'
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        with:
+          unityVersion: 6000.0.85f1
+          targetPlatform: WebGL
+          buildsPath: build
+          buildName: WebGL
+
+      - name: Prepare WebGL output folder
+        if: steps.check_license.outputs.enabled == 'true'
+        id: prep
+        run: |
+          if [ -d "build/WebGL/WebGL" ]; then
+            WEBGL_DIR="build/WebGL/WebGL"
+          else
+            WEBGL_DIR="build/WebGL"
+          fi
+          touch "$WEBGL_DIR/.nojekyll"
+          echo "dir=$WEBGL_DIR" >> "$GITHUB_OUTPUT"
+
+      - name: Upload WebGL build artifact
+        if: steps.check_license.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: CyberSurvivor3D-WebGL
+          path: ${{ steps.prep.outputs.dir }}
+
+      - name: Configure GitHub Pages
+        if: steps.check_license.outputs.enabled == 'true' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        if: steps.check_license.outputs.enabled == 'true' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ steps.prep.outputs.dir }}
+
+      - name: Deploy to GitHub Pages
+        if: steps.check_license.outputs.enabled == 'true' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+        id: deployment
+        uses: actions/deploy-pages@v4

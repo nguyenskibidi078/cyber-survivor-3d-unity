@@ -63,3 +63,11 @@ Trên `id.unity.com`, dòng **"Unity Personal — Not activated"** là **hoàn t
 3. Vào tab **Actions** → chọn **Cyber Survivor 3D - Check, Build WebGL & Deploy** → bấm **Run workflow** (nhánh `main`).
 4. Khi workflow chạy xong dấu tích xanh, mở link để chơi ngay trên cả điện thoại lẫn máy tính:
    `https://nguyenskibidi078.github.io/cyber-survivor-3d-unity/`
+
+## Phối hợp cùng Claude Code
+
+Repo đã được cấu hình sẵn file hướng dẫn [CLAUDE.md](CLAUDE.md) và workflow [.github/workflows/claude.yml](.github/workflows/claude.yml) để **Claude Code** hiểu rõ kiến trúc Unity 6 WebGL (shader `CyberLit`, font tiếng Việt `CyberFont`, điều khiển cảm ứng và lệnh kiểm tra `dotnet build`).
+
+1. **Qua trình duyệt / điện thoại (`claude.ai/code`)**: Mở [https://claude.ai/code?repositories=nguyenskibidi078/cyber-survivor-3d-unity](https://claude.ai/code?repositories=nguyenskibidi078/cyber-survivor-3d-unity), kết nối GitHub rồi giao việc trực tiếp — Claude sẽ sửa code và mở PR vào `main`.
+2. **Gọi `@claude` ngay trong GitHub Issues / PR**: Cài **Claude GitHub App** cho repo này, thêm `ANTHROPIC_API_KEY` (hoặc `CLAUDE_CODE_OAUTH_TOKEN`) vào GitHub Secrets, sau đó tag `@claude` trong bình luận bất kỳ Issue/PR nào.
+3. **Qua CLI trên máy tính**: Clone repo, chạy `claude` tại thư mục gốc — Claude Code tự động đọc `CLAUDE.md`.

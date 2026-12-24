@@ -145,7 +145,7 @@ namespace CyberSurvivor
             _hudPanel = rt.gameObject;
 
             // Top XP Bar
-            RectTransform xpBg = CreatePanel(rt, "XpBarBg", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(20f, -34f), new Vector2(-20f, -12f), new Color(0.07f, 0.1f, 0.18f, 0.9f));
+            RectTransform xpBg = CreatePanel(rt, "XpBarBg", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(20f, -34f), new Vector2(-20f, -10f), new Color(0.07f, 0.1f, 0.18f, 0.9f));
             AddOutline(xpBg.gameObject, new Color(0.2f, 0.85f, 1f, 0.55f), 1.5f);
             _xpFill = CreateFillImage(xpBg, new Color(0.18f, 0.95f, 0.72f));
 
@@ -192,25 +192,28 @@ namespace CyberSurvivor
             Text dashLabel = CreateText(dashBg, "LƯỚT [SPACE]", 11, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
             SetAnchored(dashLabel.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
-            // Bottom Left Mobile Virtual Joystick
-            RectTransform joyBg = CreatePanel(rt, "VirtualJoystick", new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(34f, 34f), new Vector2(190f, 190f), new Color(0.06f, 0.14f, 0.24f, 0.48f));
-            AddOutline(joyBg.gameObject, new Color(0.18f, 0.92f, 1f, 0.72f), 2f);
+            // Bottom Left Mobile Circular Virtual Joystick
+            RectTransform joyBg = CreatePanel(rt, "VirtualJoystick", new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(36f, 36f), new Vector2(192f, 192f), Color.white);
+            Image joyBgImg = joyBg.GetComponent<Image>();
+            joyBgImg.sprite = CreateCircleSprite(128, new Color(0.05f, 0.13f, 0.24f, 0.48f), new Color(0.18f, 0.92f, 1f, 0.82f), 0.045f);
 
-            RectTransform joyHandle = CreatePanel(joyBg, "JoystickHandle", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-32f, -32f), new Vector2(32f, 32f), new Color(0.2f, 0.9f, 1f, 0.78f));
-            AddOutline(joyHandle.gameObject, Color.white, 1.5f);
+            RectTransform joyHandle = CreatePanel(joyBg, "JoystickHandle", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-34f, -34f), new Vector2(34f, 34f), Color.white);
+            Image joyHandleImg = joyHandle.GetComponent<Image>();
+            joyHandleImg.sprite = CreateCircleSprite(64, new Color(0.18f, 0.92f, 1f, 0.82f), new Color(1f, 1f, 1f, 0.95f), 0.075f);
 
             VirtualJoystick joystick = joyBg.gameObject.AddComponent<VirtualJoystick>();
             joystick.MaxRadius = 58f;
             joystick.Configure(joyBg, joyHandle);
 
-            // Bottom Right Mobile Touch Dash Button
-            Button touchDashBtn = CreateButton(rt, "LƯỚT", new Color(0.08f, 0.55f, 0.78f, 0.72f), Color.white, 22, () =>
+            // Bottom Right Mobile Circular Touch Dash Button
+            Button touchDashBtn = CreateButton(rt, "LƯỚT", Color.white, Color.white, 20, () =>
             {
                 if (PlayerController.Instance != null) PlayerController.Instance.RequestDash();
             });
             RectTransform touchDashRt = touchDashBtn.GetComponent<RectTransform>();
-            SetAnchored(touchDashRt, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-174f, 46f), new Vector2(-36f, 136f));
-            AddOutline(touchDashBtn.gameObject, new Color(0.2f, 0.95f, 1f, 0.95f), 2.5f);
+            SetAnchored(touchDashRt, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-162f, 44f), new Vector2(-42f, 164f));
+            Image dashBtnImg = touchDashBtn.GetComponent<Image>();
+            dashBtnImg.sprite = CreateCircleSprite(128, new Color(0.08f, 0.52f, 0.78f, 0.72f), new Color(0.25f, 0.96f, 1f, 0.95f), 0.055f);
 
             // Center Announcement Banner
             _bannerText = CreateText(rt, "", 24, new Color(1f, 0.88f, 0.35f), TextAnchor.MiddleCenter, FontStyle.Bold);
@@ -561,6 +564,58 @@ namespace CyberSurvivor
             rt.anchorMax = anchorMax;
             rt.offsetMin = offsetMin;
             rt.offsetMax = offsetMax;
+        }
+
+        private Sprite CreateCircleSprite(int size, Color fillColor, Color borderColor, float borderThicknessRatio)
+        {
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color32[] pixels = new Color32[size * size];
+            float center = (size - 1) * 0.5f;
+            float outerR = size * 0.5f - 1.5f;
+            float innerR = outerR * (1f - borderThicknessRatio);
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x - center;
+                    float dy = y - center;
+                    float dist = Mathf.Sqrt(dx * dx + dy * dy);
+
+                    Color c;
+                    if (dist >= outerR + 1f)
+                    {
+                        c = new Color(0f, 0f, 0f, 0f);
+                    }
+                    else if (dist >= innerR)
+                    {
+                        float aa = Mathf.Clamp01(outerR + 1f - dist);
+                        c = borderColor;
+                        c.a *= aa;
+                    }
+                    else
+                    {
+                        float blend = Mathf.Clamp01(dist - (innerR - 1f));
+                        c = new Color(
+                            Mathf.Lerp(fillColor.r, borderColor.r, blend),
+                            Mathf.Lerp(fillColor.g, borderColor.g, blend),
+                            Mathf.Lerp(fillColor.b, borderColor.b, blend),
+                            Mathf.Lerp(fillColor.a, borderColor.a, blend));
+                    }
+
+                    pixels[y * size + x] = new Color32(
+                        (byte)Mathf.Clamp(Mathf.RoundToInt(c.r * 255f), 0, 255),
+                        (byte)Mathf.Clamp(Mathf.RoundToInt(c.g * 255f), 0, 255),
+                        (byte)Mathf.Clamp(Mathf.RoundToInt(c.b * 255f), 0, 255),
+                        (byte)Mathf.Clamp(Mathf.RoundToInt(c.a * 255f), 0, 255));
+                }
+            }
+
+            tex.SetPixels32(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f));
         }
     }
 }

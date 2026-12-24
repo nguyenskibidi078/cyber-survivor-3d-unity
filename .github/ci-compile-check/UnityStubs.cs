@@ -231,8 +231,42 @@ namespace UnityEngine
         public static void Save() { }
     }
 
+    public enum TextureFormat { RGBA32 = 4 }
+    public enum TextureWrapMode { Repeat = 0, Clamp = 1 }
+
+    public struct Color32
+    {
+        public byte r, g, b, a;
+        public Color32(byte r, byte g, byte b, byte a) { this.r = r; this.g = g; this.b = b; this.a = a; }
+    }
+
+    public struct Rect
+    {
+        public float x, y, width, height;
+        public Rect(float x, float y, float width, float height) { this.x = x; this.y = y; this.width = width; this.height = height; }
+    }
+
+    public class Shader : Object
+    {
+        public static Shader Find(string name) => null;
+    }
+
+    public class Texture2D : Object
+    {
+        public TextureWrapMode wrapMode { get; set; }
+        public Texture2D(int width, int height, TextureFormat textureFormat, bool mipChain) { }
+        public void SetPixels32(Color32[] colors) { }
+        public void Apply() { }
+    }
+
+    public class Sprite : Object
+    {
+        public static Sprite Create(Texture2D texture, Rect rect, Vector2 pivot) => new Sprite();
+    }
+
     public static class Resources
     {
+        public static T Load<T>(string path) where T : Object => default;
         public static T GetBuiltinResource<T>(string path) where T : Object => default;
     }
 
@@ -240,6 +274,7 @@ namespace UnityEngine
     {
         public Color color { get; set; }
         public Material(Material source) { }
+        public Material(Shader shader) { }
         public bool HasProperty(string name) => true;
         public void SetColor(string name, Color value) { }
         public void SetFloat(string name, float value) { }
@@ -374,7 +409,10 @@ namespace UnityEngine
             public RectTransform rectTransform { get; } = new RectTransform();
         }
 
-        public class Image : Graphic { }
+        public class Image : Graphic
+        {
+            public Sprite sprite { get; set; }
+        }
 
         public class Text : Graphic
         {

@@ -5,8 +5,8 @@ using UnityEngine;
 namespace CyberSurvivor
 {
     /// <summary>
-    /// WebGL-safe procedural material cache cloned from Unity's built-in primitive Default-Material
-    /// so shaders are never stripped during headless WebGL builds.
+    /// WebGL-safe procedural material cache backed by CyberSurvivor/CyberLit in Resources
+    /// (plus bundled CyberFont.ttf for full Vietnamese Unicode glyph rendering).
     /// </summary>
     public static class MaterialLibrary
     {
@@ -21,6 +21,25 @@ namespace CyberSurvivor
                 return;
             }
 
+            Material resMat = Resources.Load<Material>("Materials/CyberBase");
+            if (resMat != null)
+            {
+                _baseMaterial = new Material(resMat);
+                return;
+            }
+
+            Shader cyberShader = Resources.Load<Shader>("Shaders/CyberLit");
+            if (cyberShader == null)
+            {
+                cyberShader = Shader.Find("CyberSurvivor/CyberLit");
+            }
+            if (cyberShader != null)
+            {
+                _baseMaterial = new Material(cyberShader);
+                return;
+            }
+
+            // Final fallback only if custom Resources shader is unavailable
             GameObject temp = GameObject.CreatePrimitive(PrimitiveType.Cube);
             Collider col = temp.GetComponent<Collider>();
             if (col != null)
@@ -48,10 +67,15 @@ namespace CyberSurvivor
 
             Material mat = _baseMaterial != null ? new Material(_baseMaterial) : null;
             if (mat == null) return null;
+
             mat.color = albedo;
             if (mat.HasProperty("_BaseColor"))
             {
                 mat.SetColor("_BaseColor", albedo);
+            }
+            if (mat.HasProperty("_EmissionColor"))
+            {
+                mat.SetColor("_EmissionColor", new Color(0f, 0f, 0f, 0f));
             }
             if (mat.HasProperty("_Glossiness"))
             {
@@ -81,6 +105,7 @@ namespace CyberSurvivor
 
             Material mat = _baseMaterial != null ? new Material(_baseMaterial) : null;
             if (mat == null) return null;
+
             mat.color = albedo;
             if (mat.HasProperty("_BaseColor"))
             {
@@ -93,7 +118,11 @@ namespace CyberSurvivor
             }
             if (mat.HasProperty("_Glossiness"))
             {
-                mat.SetFloat("_Glossiness", 0.7f);
+                mat.SetFloat("_Glossiness", 0.72f);
+            }
+            if (mat.HasProperty("_Smoothness"))
+            {
+                mat.SetFloat("_Smoothness", 0.72f);
             }
 
             _cache[key] = mat;
@@ -105,6 +134,7 @@ namespace CyberSurvivor
             EnsureInitialized();
             Material mat = _baseMaterial != null ? new Material(_baseMaterial) : null;
             if (mat == null) return null;
+
             mat.color = albedo;
             if (mat.HasProperty("_BaseColor"))
             {
@@ -155,6 +185,12 @@ namespace CyberSurvivor
 
         public static Font GetBuiltinFont()
         {
+            if (_cachedFont != null)
+            {
+                return _cachedFont;
+            }
+
+            _cachedFont = Resources.Load<Font>("Fonts/CyberFont");
             if (_cachedFont != null)
             {
                 return _cachedFont;

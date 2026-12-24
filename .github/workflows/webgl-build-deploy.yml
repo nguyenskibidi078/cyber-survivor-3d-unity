@@ -84,6 +84,7 @@ jobs:
         if: steps.check_license.outputs.enabled == 'true'
         uses: buildalon/unity-setup@v3
         with:
+          version-file: 'None'
           unity-version: '6000.0.x'
           build-targets: 'WebGL'
           cache-installation: true
@@ -102,6 +103,7 @@ jobs:
         if: steps.check_license.outputs.enabled == 'true'
         uses: buildalon/unity-action@v4
         with:
+          project-path: ${{ github.workspace }}
           build-target: 'WebGL'
           log-name: 'WebGL-Build'
           args: '-quit -batchmode -nographics -executeMethod CyberSurvivor.EditorTools.CloudBuilder.BuildWebGL'
